@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PERT vs Monte Carlo: same three numbers, two very different answers</title>
+<meta name="description" content="PERT vs Monte Carlo in Excel: the PERT formula (a+4m+b)/6 gives one date and a 96% chance of hitting your deadline. A Monte Carlo simulation on the same three-point estimates says 65%. Here is why, and which to use when.">
+<link rel="canonical" href="https://montecarloinexcel.com/pert-vs-monte-carlo.html">
+<style>
+  :root {
+    --ink: #17212B;
+    --muted: #5B6B7B;
+    --paper: #FDFDFC;
+    --grid: #DDE3EA;
+    --blue: #0F4C99;
+    --blue-dark: #0A3670;
+    --blue-pale: #EAF1FA;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.62;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--blue); }
+  header { border-bottom: 1px solid var(--grid); background: var(--paper); }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
+  .wordmark { font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink); }
+  .wordmark span { color: var(--blue); }
+  .buylink {
+    font-family: var(--mono); font-size: 14px; text-decoration: none;
+    color: var(--blue); border: 1px solid var(--blue);
+    padding: 6px 14px; border-radius: 3px;
+  }
+  .buylink:hover { background: var(--blue-pale); }
+
+  .kicker { font-family: var(--mono); font-size: 13px; color: var(--blue); margin: 48px 0 10px; }
+  h1 { font-size: clamp(28px, 4.4vw, 38px); line-height: 1.18; letter-spacing: -0.02em; font-weight: 800; }
+  .standfirst { margin-top: 16px; font-size: 18px; color: var(--muted); }
+  .meta { margin-top: 14px; font-size: 13px; color: var(--muted); font-family: var(--mono); }
+
+  article { padding: 8px 0 24px; }
+  article h2 { font-size: 22px; letter-spacing: -0.01em; margin: 44px 0 12px; }
+  article p { margin-top: 14px; font-size: 16.5px; }
+  article ul, article ol { margin: 14px 0 0 22px; font-size: 16.5px; }
+  article li { margin-top: 8px; }
+  .formula {
+    font-family: var(--mono); font-size: 14px;
+    background: var(--blue-pale); border: 1px solid var(--grid); border-radius: 3px;
+    padding: 10px 14px; margin: 16px 0; overflow-x: auto; white-space: nowrap;
+  }
+  .formula b { color: var(--blue); font-weight: 600; }
+  .note { font-size: 14.5px; color: var(--muted); }
+
+  table.reading { width: 100%; border-collapse: collapse; margin-top: 18px; }
+  table.reading td, table.reading th { border: 1px solid var(--grid); padding: 10px 14px; font-size: 15px; text-align: left; }
+  table.reading th { background: var(--blue-pale); font-family: var(--mono); font-size: 13.5px; }
+
+  .cta-box {
+    margin: 48px 0; border: 1px solid var(--grid); border-radius: 4px;
+    padding: 26px 28px; background: #fff;
+  }
+  .cta-box h2 { margin-top: 0; }
+  .cta {
+    display: inline-block; background: var(--blue); color: #fff; text-decoration: none;
+    font-weight: 600; font-size: 16px; padding: 12px 20px; border-radius: 3px; margin-top: 16px;
+  }
+  .cta:hover { background: var(--blue-dark); }
+
+  footer { border-top: 1px solid var(--grid); padding: 26px 0 40px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="wordmark" href="/">Monte Carlo <span>in Excel</span></a>
+    <a class="buylink" href="https://5332483351521.gumroad.com/l/monte-carlo-toolkit" target="_blank" rel="noopener">$19 — get the toolkit</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kicker">Guide · PERT vs Monte Carlo</div>
+  <h1>PERT vs Monte Carlo: same three numbers, two very different answers</h1>
+  <p class="standfirst">PERT is the three-point formula most project managers already know. Feed it the same best/likely/worst estimates a simulation eats, and it will tell you there is a 96% chance of hitting your deadline. Simulate the same tasks, and the honest answer is 65%. Both calculations are shown below, in full, in Excel. The gap between them is the most useful statistics lesson a project manager can get.</p>
+  <p class="meta">~10 min read · every formula shown · works in Excel 2010+, LibreOffice Calc, Google Sheets</p>
+</div>
+
+<article class="wrap">
+  <h2>The PERT formula, in Excel</h2>
+  <p>PERT (Program Evaluation and Review Technique, from the 1950s Polaris program) takes the same three numbers per task we use everywhere on this site — best case <strong>a</strong>, most likely <strong>m</strong>, worst case <strong>b</strong> — and collapses them into one expected duration and one standard deviation:</p>
+  <div class="formula">Expected duration:&nbsp; <b>=</b>(B2 + 4*C2 + D2)/6<br>Standard deviation: <b>=</b>(D2 - B2)/6</div>
+  <p>The 4:1 weighting toward the most-likely case is PERT's whole personality: it assumes each task's uncertainty follows a beta distribution whose peak sits two-thirds of the way toward the mode. Sum the expected-duration column across your tasks and you get the project's expected finish. Add the variances (square the sigmas, sum, take the square root) and, if you assume the total behaves like a normal curve, you can quote any confidence level you like:</p>
+  <div class="formula">PERT P90 ≈ expected total + 1.28 * total sigma</div>
+  <p>One spreadsheet block, ten minutes, done. For a quick, defensible single number, PERT is genuinely hard to beat. Now watch what it says about a real project.</p>
+
+  <h2>The test: eight tasks, one deadline, both methods</h2>
+  <p>Here is the example this site uses throughout (it is Sheet 3 of the toolkit): eight tasks with three-point estimates, and a deadline of 65 days. The sum of the "most likely" column is 49 days, which everyone involved agrees is optimistic. Run PERT on these eight rows:</p>
+  <div class="formula">PERT expected total: <b>=</b>SUM((a+4m+b)/6)&nbsp;&nbsp;→&nbsp; 55.8 days<br>PERT sigma: <b>=</b>SQRT(SUM(((b-a)/6)^2))&nbsp;&nbsp;→&nbsp; 5.4 days<br>PERT P90: 55.8 + 1.28 × 5.4&nbsp;&nbsp;→&nbsp; ~63 days<br>PERT P(on time at 65 d), normal assumption: ~96%</div>
+  <p>PERT's verdict: expect 56 days, be 90% sure of 63, and relax — the 65-day deadline is a 96% lock. Now the same eight rows, simulated 2,000 times with the triangular sampler from <a href="/project-deadline.html">our project-deadline guide</a> (each trial draws one duration per task from its triangular distribution and sums them):</p>
+  <div class="formula">Simulation mean:&nbsp;&nbsp;&nbsp;&nbsp; 62.7 days<br>Median (P50):&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 62 days<br>P90:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 72 days<br>P(on time at 65 d): 65%</div>
+  <p>Side by side:</p>
+  <table class="reading">
+    <tr><th>Question</th><th>PERT says</th><th>Simulation says</th></tr>
+    <tr><td>Expected finish</td><td>56 days</td><td>63 days</td></tr>
+    <tr><td>90% of projects finish by</td><td>~63 days</td><td>72 days</td></tr>
+    <tr><td>Chance of hitting the 65-day deadline</td><td>96%</td><td>65%</td></tr>
+    <tr><td>What you tell your boss</td><td>"No problem."</td><td>"One in three projects like this runs late."</td></tr>
+  </table>
+  <p>Same three numbers per task. Same deadline. A 31-point gap in the probability of success. If you commit PERT's answer and the simulation's world is the real one, you will be explaining a slip about one time in three.</p>
+
+  <h2>Why they disagree: two separate reasons</h2>
+  <p><strong>Reason 1: the shape assumption moves the mean.</strong> PERT's (a + 4m + b)/6 is not the average of your three numbers; it is the mean of a beta distribution with a 4:1 weighting toward the mode. The triangular distribution — the one you get if you only trust the three numbers and nothing between them — has its mean at (a + m + b)/3. On these eight tasks that difference is worth about seven days: 55.8 versus 62.7. Nothing about the three numbers tells you which shape is right. The shape is an assumption, PERT's is hidden inside a coefficient, and a simulation makes it a visible, changeable choice.</p>
+  <p><strong>Reason 2: the tail is fatter than the normal curve admits.</strong> PERT adds per-task variances and treats the total as normal. But task durations are bounded below (a task cannot take negative time) and unbounded above, so their sum skews right: lots of small slips, a few catastrophic ones, and the early finishes can't cancel them. The normal P90 lands at 63 days; the simulated P90 is 72. Nine days of hidden risk, all of it in the tail, exactly where deadlines die.</p>
+  <p class="note">To be fair to PERT: it was designed for quick hand calculation in 1958, and its beta assumption was calibrated on enormous defense programs, not your eight-row task list. The formula is not wrong; it is answering a narrower question than the one you are asking it.</p>
+
+  <h2>Which one, when</h2>
+  <ul>
+    <li><strong>PERT is enough</strong> when you need a rough number in ten minutes, the deadline is soft, or you are comparing two options' relative size. It is the right tool for a whiteboard.</li>
+    <li><strong>Simulate</strong> when the date is a commitment, money or a penalty is attached to it, the deadline is fixed by someone else, or someone asks "how likely are we to be late?" — a question PERT cannot answer at all, because it never produces a probability, only a number that looks like one.</li>
+  </ul>
+  <p>The mature move is to run both in the same sheet: PERT columns next to simulation columns, same inputs. When they agree, your estimates are well-behaved and you learned it cheaply. When they diverge — and on tail-heavy, deadline-driven work they will — the divergence itself is the finding, and it goes in the deck.</p>
+
+  <h2>The whole thing in four sentences</h2>
+  <ol>
+    <li>PERT turns three-point estimates into one date and one sigma with (a+4m+b)/6 and (b−a)/6, assuming a beta shape per task and a normal total.</li>
+    <li>On a realistic eight-task project, that assumption reports a 96% chance of hitting a deadline the simulation puts at 65%.</li>
+    <li>The gap comes from the hidden shape assumption (seven days of mean) and the thin-tailed normal P90 (nine days of risk).</li>
+    <li>Use PERT for quick relative estimates; simulate whenever the date is a promise.</li>
+  </ol>
+
+  <div class="cta-box">
+    <h2>Both methods, already built</h2>
+    <p>The Monte Carlo Toolkit for Excel contains this exact eight-task model as Sheet 3, with the triangular sampler, the P50/P90/deadline-probability readouts, and a build-your-own skeleton — every formula visible, nothing hidden. $19 once, yours forever.</p>
+    <a class="cta" href="https://5332483351521.gumroad.com/l/monte-carlo-toolkit" target="_blank" rel="noopener">Get the toolkit — $19</a>
+    <p class="note" style="margin-top:14px">Keep reading: <a href="/project-deadline.html">Your boss wants a date. Here's the honest answer, in Excel.</a> · <a href="/retirement-monte-carlo.html">Will your savings last? Simulate 500 retirements in Excel.</a></p>
+  </div>
+</article>
+
+<footer>
+  <div class="wrap">© 2026 Monte Carlo in Excel · Questions: hello@montecarloinexcel.com · <a href="/">Home</a></div>
+</footer>
+
+</body>
+</html>
